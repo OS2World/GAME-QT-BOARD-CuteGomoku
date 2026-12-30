@@ -4,6 +4,16 @@
 #include<QFile>
 #include "error.h"
 #include "gomoku.h"
+#include <QDir>
+
+// OS/2: saved files go to %HOME%\.local\share\<game>, not into the program folder.
+static QString userFile(const QString &name)
+{
+    const QString dir = QDir::homePath() + "/.local/share/cutegomoku";
+    QDir().mkpath(dir);
+    return dir + "/" + name;
+}
+
 
 using namespace std;
 
@@ -17,7 +27,7 @@ Gomoku::Gomoku(QWidget *parent) : QWidget(parent) {
 	for (int i = 0; i < 15; i++) for (int j = 0; j < 15; j++) {
 		loc[i][j] = new LabelButton(i, j, ui.gameBoard);
 		loc[i][j]->setGeometry(23 + j*35, 18 + i*35, 35, 35);
-		loc[i][j]->setPixmap(0);
+		loc[i][j]->clear();
 	}
 
 #ifdef DEBUG
@@ -61,7 +71,7 @@ void Gomoku::setPlayersSide(bool first) {
 
 void Gomoku::clearGameBoard() {
 	for (Loc loc1(0, 0); loc1.i < 15; ++loc1) {
-		loc[loc1.i][loc1.j]->setPixmap(0);
+		loc[loc1.i][loc1.j]->clear();
 	}
 }
 
@@ -193,7 +203,7 @@ bool Gomoku::rewindOne() {
 
 		rewLoc = rewElem.getLoc();
 		this->currentGameNode.put(rewLoc, 0);
-		this->loc[rewLoc.i][rewLoc.j]->setPixmap(0);
+		this->loc[rewLoc.i][rewLoc.j]->clear();
 		this->currentGameNode.setTurn((rewElem.getSide() > 0 ? true : false));
 	} while (this->playerFirst != this->currentGameNode.isBlacksTurn());
 
@@ -277,7 +287,7 @@ void Gomoku::locClicked(int i, int j, Qt::MouseButton b) {
 			currentGameNode.put(loc_, (playerFirst ? 1 : -1));
 		}
 		else if (b == Qt::RightButton) {
-			loc[i][j]->setPixmap(0);
+			loc[i][j]->clear();
 			currentGameNode.put(loc_, 0);
 		}
 		
@@ -385,18 +395,18 @@ void Gomoku::clearClicked() {
 }
 
 void Gomoku::saveClicked() {
-	QFile ofile("savegame.cgg");
+	QFile ofile(userFile("savegame.cgg"));
 	ofile.open(QFile::WriteOnly);
 	QTextStream ofout(&ofile);
 
 	ofout << (this->playerFirst ? 10 : -10) << '\t';
-	ofout << 0 << '\t' << 0 << endl;
+	ofout << 0 << '\t' << 0 << Qt::endl;
 	
 	vector<MoveElem>::const_iterator iRecord;
 	for (iRecord = this->moveRecord.begin(); iRecord != this->moveRecord.end(); ++iRecord) {
 		ofout << iRecord->getSide() << '\t';
 		Loc loc_ = iRecord->getLoc();
-		ofout << loc_.i << '\t' << loc_.j << endl;
+		ofout << loc_.i << '\t' << loc_.j << Qt::endl;
 	}
 
 	ofile.close();
@@ -405,7 +415,7 @@ void Gomoku::saveClicked() {
 }
 
 void Gomoku::loadClicked() {
-	QFile ifile("savegame.cgg");
+	QFile ifile(userFile("savegame.cgg"));
 	if (!ifile.open(QFile::ReadOnly)) {
 		cerr << "file opening failure\n";
 		return;

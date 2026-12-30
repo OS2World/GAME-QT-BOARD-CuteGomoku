@@ -1,0 +1,51 @@
+# Qt 6 build for OS/2 and ArcaOS (needs gcc-c++, make and qt6-qtbase-devel).
+# A plain Makefile: qmake cannot parse the include paths of this GCC.
+SHELL = /@unixroot/usr/bin/sh
+export SHELL
+QT = /@unixroot/usr/lib/qt6
+CXXFLAGS = $(EXTRAINC) -std=c++17 -O2 -Zomf -march=i686 -mstackrealign -DQT_NO_IPV6 -DQT_NO_DEBUG \
+           -I. -I$(QT)/include -I$(QT)/include/QtWidgets -I$(QT)/include/QtGui -I$(QT)/include/QtCore \
+           
+LDFLAGS = -Zomf -Zstack 0x2000 -Zhigh-mem -Zlinker "DISABLE 1121" -Zlinker /PM:PM -Zno-fork
+LIBS = $(EXTRALIB) -L$(QT)/lib -lQt6Widgets_dll -lQt6Gui_dll -lQt6Core_dll -lpthread -lcx
+OBJS = gomokugamenode.obj main.obj gomoku.obj error.obj gomokugame.obj labelbutton.obj moc_gomoku.obj moc_labelbutton.obj qrc_images.obj
+
+cutegomoku.exe: $(OBJS)
+	g++ $(LDFLAGS) -o $@ $(OBJS) $(LIBS)
+
+.PHONY: qm
+qm:
+	@true
+
+%.obj: %.cpp
+	g++ $(CXXFLAGS) -c -o $@ $<
+
+gomokugamenode.obj: gomokugamenode.cpp ui_gomoku.h
+	g++ $(CXXFLAGS) -c -o $@ gomokugamenode.cpp
+
+main.obj: main.cpp ui_gomoku.h
+	g++ $(CXXFLAGS) -c -o $@ main.cpp
+
+gomoku.obj: gomoku.cpp ui_gomoku.h
+	g++ $(CXXFLAGS) -c -o $@ gomoku.cpp
+
+error.obj: error.cpp ui_gomoku.h
+	g++ $(CXXFLAGS) -c -o $@ error.cpp
+
+gomokugame.obj: gomokugame.cpp ui_gomoku.h
+	g++ $(CXXFLAGS) -c -o $@ gomokugame.cpp
+
+labelbutton.obj: labelbutton.cpp ui_gomoku.h
+	g++ $(CXXFLAGS) -c -o $@ labelbutton.cpp
+
+moc_gomoku.cpp: gomoku.h
+	$(QT)/bin/moc.exe -I$(QT)/include -I$(QT)/include/QtCore -I$(QT)/include/QtGui -I$(QT)/include/QtWidgets $< -o $@
+
+moc_labelbutton.cpp: labelbutton.h
+	$(QT)/bin/moc.exe -I$(QT)/include -I$(QT)/include/QtCore -I$(QT)/include/QtGui -I$(QT)/include/QtWidgets $< -o $@
+
+ui_gomoku.h: gomoku.ui
+	$(QT)/bin/uic.exe $< -o $@
+
+qrc_images.cpp: images.qrc qm
+	$(QT)/bin/rcc.exe -name images images.qrc -o $@

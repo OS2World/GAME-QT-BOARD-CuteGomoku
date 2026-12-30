@@ -1,7 +1,7 @@
 #ifndef GOMOKU_H
 #define GOMOKU_H
 
-#include<QtGui/QWidget>
+#include <QWidget>
 #include<QTimer>
 #include "labelbutton.h"
 #include "ui_gomoku.h"
